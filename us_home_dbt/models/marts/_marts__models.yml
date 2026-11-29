@@ -531,3 +531,99 @@ models:
       - dbt_utils.expression_is_true:
           arguments:
             expression: "home_value_percentile_in_state between 0 and 100 and home_value_percentile_in_us between 0 and 100"
+
+  - name: fct_state_indicators
+    description: >
+      State-level indicators by date for the 50 states and DC: Realtor.com
+      listing prices, listing counts, days on market, and home size (monthly,
+      from 2016-07); FHFA house price index (quarterly); median household
+      income, nominal and inflation-adjusted, and population (annual); and
+      the unemployment rate (monthly). Built by expanding each metric's FRED
+      ID pattern in the state_fred_metrics seed across the states seed.
+      Includes the derived share of active listings with a price cut. Data
+      from FRED, Federal Reserve Bank of St. Louis; each series' original
+      publisher is in the publisher column.
+    columns:
+      - name: state_code
+        description: 2-letter USPS state abbreviation.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('states')
+                field: state_code
+      - name: metric_code
+        description: Metric key from the state_fred_metrics seed.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('state_fred_metrics')
+                field: metric_code
+      - name: series_id
+        description: FRED series ID (empty for the derived price-cut share).
+      - name: observation_date
+        description: First day of the month, quarter, or year observed (FRED convention).
+        data_tests:
+          - not_null
+      - name: value
+        description: Observed value, in the metric's units.
+        data_tests:
+          - not_null
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - state_code
+              - metric_code
+              - observation_date
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "value between 0 and 100"
+          config:
+            where: "metric_code in ('price_reduced_share', 'unemployment_rate')"
+
+  - name: state_indicators_current
+    description: >
+      Latest value of each state indicator with its change from the same
+      month, quarter, or year a year earlier (year over year, because the
+      Realtor.com counts are not seasonally adjusted). Percent change for
+      counts, prices, and levels; percentage-point difference for rates and
+      shares (see change_type). One row per state per metric. Data from FRED,
+      Federal Reserve Bank of St. Louis.
+    columns:
+      - name: state_code
+        description: 2-letter USPS state abbreviation.
+        data_tests:
+          - not_null
+      - name: metric_code
+        description: Metric key from the state_fred_metrics seed.
+        data_tests:
+          - not_null
+      - name: as_of
+        description: Date of the latest observation (first day of the period).
+        data_tests:
+          - not_null
+      - name: value
+        description: Latest value, in the metric's units.
+      - name: compared_with_date
+        description: >
+          Date of value_1y_ago. Normally exactly one year before as_of; earlier
+          (by up to 3 months) when that period was never published, as with
+          state unemployment for October 2025 (federal government shutdown).
+      - name: value_1y_ago
+        description: Value for the same period a year earlier (see compared_with_date).
+      - name: change_type
+        description: pct or pts, describing change_1y.
+      - name: change_1y
+        description: Percent change (pct) or percentage-point difference (pts) over one year.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - state_code
+              - metric_code
+      # Every metric has at least 2 years of history, so a comparison must exist
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "change_1y is not null"

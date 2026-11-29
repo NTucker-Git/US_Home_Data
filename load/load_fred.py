@@ -71,16 +71,16 @@ con.execute(f"""
     ) TO '{parquet_path}' (FORMAT parquet)
 """)
 
-# Quick check: one row per series
+# Quick check: totals for the whole table (the per-series list is now ~700 rows,
+# too long to read; query raw_fred.observations directly to inspect one series).
 con.sql(
-"   SELECT series_id" \
+"   SELECT count(DISTINCT series_id) AS series" \
 "       , count(*) AS row_count" \
 "       , count(value) AS non_null" \
 "       , min(observation_date) AS first_date" \
 "       , max(observation_date) AS last_date" \
-"   FROM raw_fred.observations" \
-"   GROUP BY series_id" \
-"   ORDER BY series_id"
-).show(max_rows=100)
+"   FROM raw_fred.observations"
+).show()
+print(f"Loaded {len(latest_files)} series this run.")
 
 con.close()

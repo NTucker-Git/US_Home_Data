@@ -1,0 +1,15 @@
+metric_code,series_id_pattern,dc_series_code,report_section,section_name,metric_name,units,frequency,seasonal_adjustment,publisher,change_type,is_derived,display_order
+listing_price_median,MEDLISPRI{st},11001,1,Home prices,Median listing price,U.S. dollars,monthly,Not seasonally adjusted,Realtor.com,pct,false,1
+listing_price_per_sqft_median,MEDLISPRIPERSQUFEE{st},11001,1,Home prices,Median listing price per square foot,U.S. dollars,monthly,Not seasonally adjusted,Realtor.com,pct,false,2
+fhfa_hpi,{st}STHPI,,1,Home prices,FHFA all-transactions house price index,"Index, 1980 Q1 = 100",quarterly,Not seasonally adjusted,Federal Housing Finance Agency,pct,false,3
+listings_active,ACTLISCOU{st},11001,5,Market activity,Active listings,Listings,monthly,Not seasonally adjusted,Realtor.com,pct,false,4
+listings_new,NEWLISCOU{st},11001,5,Market activity,New listings,Listings,monthly,Not seasonally adjusted,Realtor.com,pct,false,5
+listings_pending,PENLISCOU{st},11001,5,Market activity,Pending listings,Listings,monthly,Not seasonally adjusted,Realtor.com,pct,false,6
+listings_price_reduced,PRIREDCOU{st},11001,5,Market activity,Listings with a price cut,Listings,monthly,Not seasonally adjusted,Realtor.com,pct,false,7
+price_reduced_share,,,5,Market activity,Share of active listings with a price cut,Percent,monthly,Not seasonally adjusted,Derived from Realtor.com (price-reduced count / active count),pts,true,8
+days_on_market_median,MEDDAYONMAR{st},11001,5,Market activity,Median days on market,Days,monthly,Not seasonally adjusted,Realtor.com,pct,false,9
+home_size_sqft_median,MEDSQUFEE{st},11001,8,Housing stock,Median listing size,Square feet,monthly,Not seasonally adjusted,Realtor.com,pct,false,10
+household_income_median,MEHOINUS{st}A646N,,9,People and income,Median household income,Current U.S. dollars,annual,Not seasonally adjusted,U.S. Census Bureau,pct,false,11
+household_income_median_real,MEHOINUS{st}A672N,,9,People and income,"Median household income, inflation-adjusted",2025 U.S. dollars (C-CPI-U),annual,Not seasonally adjusted,U.S. Census Bureau,pct,false,12
+population,{st}POP,,9,People and income,Resident population,Thousands of persons,annual,Not seasonally adjusted,U.S. Census Bureau,pct,false,13
+unemployment_rate,{st}UR,,9,People and income,Unemployment rate,Percent,monthly,Seasonally adjusted,U.S. Bureau of Labor Statistics,pts,false,14

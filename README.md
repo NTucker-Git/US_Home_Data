@@ -6,7 +6,7 @@ A personal analytics pipeline researching US housing trends, built entirely with
 
 Work in progress. Two sources are loaded into DuckDB and exported to Parquet:
 
-- **FRED**: 44 national housing series (mortgage rates by loan type, home prices, listings, sales, the construction pipeline, rents, vacancy, affordability, and credit risk), extracted from the API.
+- **FRED**: 44 national housing series (mortgage rates by loan type, home prices, listings, sales, the construction pipeline, rents, vacancy, affordability, and credit risk), plus 13 metrics for each of the 50 states and DC (663 series: Realtor.com listings, FHFA house price index, median household income, population, and unemployment), extracted from the API.
 - **Zillow Research**: home values, rents, and one-year home value forecasts for the US, 51 states, about 900 metros, and about 28,000 ZIP codes (about 7.9 million rows).
 
 A dbt project ([us_home_dbt](us_home_dbt/)) turns the raw tables into tested staging views and marts:
@@ -17,15 +17,17 @@ A dbt project ([us_home_dbt](us_home_dbt/)) turns the raw tables into tested sta
 - Zillow's 1-, 3-, and 12-month home value forecasts for the US, metros, and ZIP codes, with every release kept so forecasts can later be scored against actual outcomes (report section 7).
 - A national market panel: listings, price cuts, days on market, existing and new home sales, the construction pipeline, months' supply, and mortgage delinquency, each with its change from a year earlier (report sections 5, 6, and 11).
 - "How does this ZIP compare?": every ZIP code next to its state and the US, with its rank and percentile within the state by home value and by 1-year change.
+- State indicators: listing prices and counts, price cuts, days on market, home size, the FHFA house price index, income, population, and unemployment for every state, each with its change from a year earlier.
 
-`dbt build` runs 13 models, 3 seeds (labels for the mortgage rate and market panel series; state FIPS codes, abbreviations, and names from the Census Bureau), and 117 data tests.
+`dbt build` runs 15 models, 4 seeds (labels for the mortgage rate, market panel, and state metric series; state FIPS codes, abbreviations, and names from the Census Bureau), and 141 data tests.
 
 The marts feed a **"pick a ZIP, get a report" PDF** ([report/](report/)): one template that builds a 4-page market report for any ZIP code, any state, or the US, with charts, comparisons with the state and the country, and source notes. The report's contents are defined in the [report specification](docs/report_spec.md).
 
 Next up:
 
+- State indicators in the state reports, including payment as a share of state median income
+- More sources: FHFA, Redfin, Census, and HUD, with a shared geography dimension
 - Report v1.1: this project's own home value projection next to Zillow's, and inflation-adjusted values
-- A first version of the "pick a ZIP, get a report" output
 - Schedule daily refreshes with Windows Task Scheduler
 
 ## Tech stack
@@ -67,6 +69,7 @@ us_home_data.duckdb  raw_fred, raw_zillow  (sources, tested)
               fct_mortgage_rates, mortgage_rates_current, affordability_current,
               fct_home_value_forecasts, home_value_forecast_current,
               fct_national_market_indicators, national_market_panel_current,
+              fct_state_indicators, state_indicators_current,
               zip_comparison_current
         │
         v   report/build_report.py
@@ -104,7 +107,7 @@ The DuckDB database (`us_home_data.duckdb`) and the `.env` file holding API keys
 
 | Source | Data | Access | Status |
 |---|---|---|---|
-| [FRED](https://fred.stlouisfed.org/) | 44 national series: 30- and 15-year mortgage rates; FHA, VA, USDA, jumbo, and conforming rate indexes; 10-year Treasury; Case-Shiller and FHFA price indexes; Realtor.com listings (prices, price per sq ft, home size, inventory, days on market, price cuts); new and existing home sales; the construction pipeline from permits to completions; rent, shelter, and owners' equivalent rent CPI; vacancy and homeownership rates; median household income; mortgage debt service and delinquency; unemployment; population | API, free key | Loaded |
+| [FRED](https://fred.stlouisfed.org/) | 44 national series: 30- and 15-year mortgage rates; FHA, VA, USDA, jumbo, and conforming rate indexes; 10-year Treasury; Case-Shiller and FHFA price indexes; Realtor.com listings (prices, price per sq ft, home size, inventory, days on market, price cuts); new and existing home sales; the construction pipeline from permits to completions; rent, shelter, and owners' equivalent rent CPI; vacancy and homeownership rates; median household income; mortgage debt service and delinquency; unemployment; population. For each of the 50 states and DC: Realtor.com listings (prices, price per sq ft, home size, inventory, days on market, price cuts), FHFA house price index, median household income (current and inflation-adjusted), population, and unemployment | API, free key | Loaded |
 | [FHFA](https://www.fhfa.gov/data/hpi) | House Price Index (national to ZIP level) | File download | Planned |
 | [Zillow Research](https://www.zillow.com/research/data/) | Home values (ZHVI: typical, bottom-tier, and top-tier homes), rents (ZORI), and one-year home value forecasts (ZHVF), for the US, states, metros, and ZIP codes | CSV, downloaded manually each month | Loaded (bottom and top tiers for the US, states, and metros; Zillow doesn't publish them by ZIP) |
 | [Redfin Data Center](https://www.redfin.com/news/data-center/) | Market tracker, price drops, sales metrics | CSV download | Planned |
@@ -138,7 +141,7 @@ Requires Windows, Python 3, and a free [FRED API key](https://fred.stlouisfed.or
    python load/load_fred.py
    ```
 
-   The load script prints the row count and date range for each series when it finishes.
+   The extract pulls the national and state series (about 700 requests, paced under FRED's limit of 120 per minute, so about 7 minutes). Use `--scope national` or `--scope state` to pull only one group. The load script prints the series count, row count, and date range when it finishes.
 
 4. For Zillow, download these files from [Zillow Research](https://www.zillow.com/research/data/) into a folder named for the release month (for example `raw\zillow\2026-11\`), keeping the original file names:
 

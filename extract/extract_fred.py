@@ -1,6 +1,9 @@
+import argparse
+import csv
 import json
 import os
 import sys
+import time
 from datetime import date
 from pathlib import Path
 
@@ -71,11 +74,70 @@ SERIES_IDS = [
     "POPTHM",         # population
 ]
 
+# State-level series: one ID per metric per state, built from a pattern where
+# {st} is the two-letter state code. All 51 x 13 IDs verified on 2026-11-28.
+# Realtor.com has no "DC" series; DC's data is published under its county FIPS
+# code 11001 (DC is a single county, so it covers the same area).
+REALTOR_DC_CODE = "11001"
+REALTOR_STATE_PATTERNS = [
+    # Realtor.com housing inventory (monthly, from 2016-07)
+    "MEDLISPRI{st}",           # median listing price
+    "MEDLISPRIPERSQUFEE{st}",  # median listing price per square foot
+    "MEDSQUFEE{st}",           # median home size in square feet
+    "ACTLISCOU{st}",           # active listing count
+    "NEWLISCOU{st}",           # new listing count
+    "PENLISCOU{st}",           # pending listing count
+    "PRIREDCOU{st}",           # price reduced count
+    "MEDDAYONMAR{st}",         # median days on market
+]
+OTHER_STATE_PATTERNS = [
+    "{st}STHPI",               # FHFA all-transactions house price index (quarterly)
+    "{st}UR",                  # unemployment rate (monthly)
+    "MEHOINUS{st}A672N",       # real median household income (annual)
+    "MEHOINUS{st}A646N",       # median household income, current dollars (annual)
+    "{st}POP",                 # resident population (annual)
+]
+STATES_SEED = PROJECT_ROOT / "us_home_dbt" / "seeds" / "states.csv"
+
+# FRED allows 120 requests per minute; 0.55 s between requests stays under that.
+REQUEST_PAUSE_SECONDS = 0.55
+
+
+def state_series_ids():
+    """Build the state series IDs from the patterns and the dbt states seed."""
+    with open(STATES_SEED, newline="", encoding="utf-8") as f:
+        state_codes = [row["state_code"] for row in csv.DictReader(f)]
+    ids = []
+    for st in state_codes:
+        realtor_code = REALTOR_DC_CODE if st == "DC" else st
+        ids += [p.format(st=realtor_code) for p in REALTOR_STATE_PATTERNS]
+        ids += [p.format(st=st) for p in OTHER_STATE_PATTERNS]
+    return ids
+
+
+parser = argparse.ArgumentParser(description="Download FRED series as raw JSON.")
+parser.add_argument(
+    "--scope",
+    choices=["national", "state", "all"],
+    default="all",
+    help="national = the SERIES_IDS list, state = 51 states x 13 metrics, all = both (default)",
+)
+args = parser.parse_args()
+
+series_to_fetch = []
+if args.scope in ("national", "all"):
+    series_to_fetch += SERIES_IDS
+if args.scope in ("state", "all"):
+    series_to_fetch += state_series_ids()
+print(f"Scope '{args.scope}': {len(series_to_fetch)} series")
+
 out_dir = PROJECT_ROOT / "raw" / "fred"
 out_dir.mkdir(parents=True, exist_ok=True)
 
 failed = []
-for series_id in SERIES_IDS:
+for i, series_id in enumerate(series_to_fetch):
+    if i > 0:
+        time.sleep(REQUEST_PAUSE_SECONDS)  # stay under FRED's rate limit
     try:
         response = requests.get(
             URL,
@@ -97,6 +159,6 @@ for series_id in SERIES_IDS:
 
 if failed:
     # A non-zero exit tells the pipeline wrapper not to run the later steps
-    sys.exit(f"{len(failed)} of {len(SERIES_IDS)} series failed: {', '.join(failed)}")
+    sys.exit(f"{len(failed)} of {len(series_to_fetch)} series failed: {', '.join(failed)}")
 
-print(f"All {len(SERIES_IDS)} series saved.")
+print(f"All {len(series_to_fetch)} series saved.")
