@@ -38,7 +38,7 @@
   .subtitle { color: var(--text-secondary); font-size: 9.5pt; }
   .asof { color: var(--text-muted); font-size: 8pt; margin-top: 6px; }
   h2 {
-    font-size: 12.5pt; margin: 18px 0 6px; padding-bottom: 3px;
+    font-size: 12.5pt; margin: 14px 0 5px; padding-bottom: 3px;
     border-bottom: 1px solid var(--rule); font-weight: 650;
   }
   h2 .num { color: var(--text-muted); font-weight: 500; margin-right: 6px; }
@@ -48,6 +48,7 @@
   table.data.long { break-inside: auto; }
   table.data tr { break-inside: avoid; }
   h2, .chart-title { break-after: avoid; }
+  .keep, section.about { break-inside: avoid; }
   p { margin: 4px 0 8px; }
   .note { font-size: 8pt; color: var(--text-muted); margin-top: 4px; }
 
@@ -62,9 +63,9 @@
     text-align: right; font-weight: 600; color: var(--text-secondary); font-size: 8pt;
     border-bottom: 1px solid var(--text-primary); padding: 3px 6px;
   }
-  table.data td { text-align: right; padding: 3px 6px; border-bottom: 1px solid var(--rule); }
+  table.data td { text-align: right; padding: 2px 6px; border-bottom: 1px solid var(--rule); }
   table.data th:first-child, table.data td:first-child { text-align: left; }
-  table.data tr.group td { font-weight: 600; color: var(--text-secondary); font-size: 8pt; padding-top: 8px; border-bottom: none; }
+  table.data tr.group td { font-weight: 600; color: var(--text-secondary); font-size: 8pt; padding-top: 5px; border-bottom: none; }
   .swatch { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
   .swatch.zip { background: var(--slot-zip); }
   .swatch.state { background: var(--slot-state); }
@@ -152,7 +153,7 @@
 <section>
   <h2><span class="num">1</span>Home prices</h2>
   <table class="data">
-    <thead><tr><th>Area</th><th>Typical home value</th><th>1-year change</th><th>5-year change</th>{% if focus.level != 'national' %}<th>vs. {{ focus.short }}</th>{% endif %}</tr></thead>
+    <thead><tr><th>Area</th><th>Typical home value</th><th>1-year change</th><th>5-year change</th>{% if focus.level != 'national' %}<th>{{ focus.short }} compared with this area</th>{% endif %}</tr></thead>
     <tbody>
     {% for g in geos %}
       <tr>
@@ -241,6 +242,7 @@
 
 <section>
   <h2><span class="num">4</span>Affordability</h2>
+  <div class="keep">
   <table class="data">
     <thead><tr><th>Area</th><th>Typical home</th><th>Monthly payment now</th><th>A year ago</th><th>Change</th><th>Price-to-rent</th></tr></thead>
     <tbody>
@@ -265,6 +267,7 @@
     ({{ fa.get('mortgage_rate_30y_pct') | rate }} on {{ fa.get('rate_as_of') | day }}; a year earlier {{ fa.get('mortgage_rate_30y_1y_ago_pct') | rate }}, applied to that month's home value).
     Property tax and insurance are not included yet. Price-to-rent: typical home value divided by a year of typical rent; higher means buying costs more relative to renting.
     {% if state_geo %}* Median across {{ state_geo.name }} ZIP codes.{% endif %}
+  </div>
   </div>
 </section>
 

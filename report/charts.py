@@ -56,7 +56,7 @@ def percent(value, _pos=None):
 FORMATTERS = {"money": money_k, "percent": percent}
 
 
-def line_chart(series, y_format="money", width_in=7.0, height_in=2.1):
+def line_chart(series, y_format="money", width_in=7.0, height_in=1.95):
     """Return an SVG string for a line chart.
 
     series: list of dicts with keys label, short_label, dates (list of
